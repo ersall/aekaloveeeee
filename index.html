@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>История любви</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;700&family=Marck+Script&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            /* Нежный градиент */
+            background: radial-gradient(circle at center, #fff0f3 0%, #ffebee 100%);
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column; /* Вертикальная ориентация */
+            align-items: center;
+            color: #4a4a4a;
+        }
+
+        /* --- ЭКРАН С КНОПКОЙ --- */
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #fff0f3;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            transition: opacity 0.8s ease;
+        }
+
+        .start-btn {
+            padding: 15px 50px;
+            font-size: 24px;
+            background: linear-gradient(45deg, #e91e63, #ff4081);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Marck Script', cursive;
+            box-shadow: 0 8px 20px rgba(233, 30, 99, 0.3);
+            transition: transform 0.2s;
+        }
+        .start-btn:active { transform: scale(0.95); }
+
+        /* --- ОСНОВНОЙ КОНТЕЙНЕР --- */
+        #scene {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            opacity: 0;
+            transition: opacity 1s ease;
+            /* На ПК - горизонтально, на телефоне переключим в вертикаль */
+            flex-direction: row; 
+        }
+
+        /* 1. ЛЕВАЯ ЧАСТЬ (ТЕКСТ) */
+        .left-panel {
+            flex: 0.8;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding-left: 50px;
+            z-index: 20;
+        }
+
+        .label { 
+            font-size: 1.5rem; 
+            color: #880e4f; 
+            margin-bottom: 15px; 
+            font-family: 'Marck Script', cursive;
+            opacity: 0; transition: 1s;
+        }
+
+        .quote { 
+            font-size: 2rem; 
+            line-height: 1.3; 
+            color: #333; 
+            margin-bottom: 40px; 
+            font-family: 'Marck Script', cursive; 
+            opacity: 0; transition: 1s;
+        }
+
+        .timer-box {
+            opacity: 0; transition: 1s;
+        }
+
+        .timer-text { 
+            font-size: 1rem; 
+            color: #ad1457; 
+            margin-bottom: 8px; 
+            text-transform: uppercase; 
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+
+        .timer-digits { font-size: 1.6rem; color: #4a4a4a; font-weight: 300; }
+        .timer-digits span { font-weight: 700; color: #c2185b; }
+
+        /* 2. ПРАВАЯ ЧАСТЬ (БУКЕТ) */
+        .right-panel {
+            flex: 1.2;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end; /* Прижимаем к низу */
+            overflow: visible;
+        }
+
+        /* Единый SVG для всего */
+        #world-svg {
+            width: 100%;
+            height: 95%;
+            overflow: visible;
+        }
+
+        /* Стили стеблей */
+        .flower-stem {
+            fill: none;
+            stroke: #43a047;
+            stroke-width: 6;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            opacity: 0.9;
+        }
+        .flower-stem.grow {
+            animation: drawStem 2.5s ease-out forwards;
+        }
+        @keyframes drawStem { to { stroke-dashoffset: 0; } }
+
+        /* Стили листьев (внутри SVG) */
+        .svg-leaf {
+            transform-box: fill-box;
+            transform-origin: center;
+            opacity: 0;
+        }
+
+        /* Земля */
+        .ground-line {
+            position: absolute;
+            bottom: 2%; 
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 3px;
+            background: linear-gradient(to right, transparent, #43a047, transparent);
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        /* Кнопка-семечко (HTML поверх SVG для удобства клика) */
+        #seed-container {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px; height: 80px;
+            cursor: pointer;
+            z-index: 100;
+            transition: top 1s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.3s;
+            animation: pulse 2s infinite;
+        }
+        #seed-container.falling {
+            top: 90%; opacity: 0; animation: none;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+        }
+        .seed-svg-icon { width: 100%; height: 100%; fill: #e91e63; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.2)); }
+        .click-hint {
+            position: absolute; top: 110%; left: 50%; transform: translateX(-50%);
+            font-size: 1rem; color: #880e4f; white-space: nowrap; pointer-events: none;
+        }
+
+        /* --- АДАПТИВ ДЛЯ ТЕЛЕФОНОВ --- */
+        @media (max-width: 768px) {
+            #scene {
+                flex-direction: column; /* Текст сверху, букет снизу */
+            }
+
+            .left-panel {
+                flex: 0 0 auto; /* Высота по содержимому */
+                padding: 20px;
+                text-align: center;
+                align-items: center;
+                margin-top: 20px;
+            }
+
+            .label { font-size: 1.3rem; margin-bottom: 10px; }
+            .quote { font-size: 1.5rem; margin-bottom: 20px; }
+            .timer-digits { font-size: 1.3rem; }
+
+            .right-panel {
+                flex: 1; /* Занимает всё оставшееся место */
+                width: 100%;
+                /* Важно: на телефоне SVG должен быть на всю ширину */
+            }
+
+            #seed-container { top: 45%; } /* Чуть выше на телефоне */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <button class="start-btn" onclick="init()">Для тебя ❤️</button>
+    </div>
+
+    <div id="scene">
+        <div class="left-panel">
+            <div class="label" id="txt1">Любви всей моей жизни:</div>
+            <div class="quote" id="txt2">
+                Если бы я мог выбрать самое безопасное место,<br>
+                то это было бы рядом с тобой.
+            </div>
+            <div class="timer-box" id="timer-ui">
+                <div class="timer-text">Я люблю тебя уже...</div>
+                <div class="timer-digits" id="timer">Загрузка...</div>
+            </div>
+        </div>
+
+        <div class="right-panel" id="tree-area">
+            
+            <div id="seed-container" onclick="plantTree()">
+                <svg class="seed-svg-icon" viewBox="0 0 32 29.6">
+                    <path d="M23.6,0c-3.4,0-6.3,2.7-7.6,5.6C14.7,2.7,11.8,0,8.4,0C3.8,0,0,3.8,0,8.4c0,9.4,9.5,11.9,16,21.2c6.1-9.3,16-12.1,16-21.2C32,3.8,28.2,0,23.6,0z"/>
+                </svg>
+                <div class="click-hint">Нажми на меня</div>
+            </div>
+
+            <div class="ground-line" id="ground"></div>
+
+            <svg id="world-svg" viewBox="0 0 500 600" preserveAspectRatio="xMidYMax meet">
+                <g id="stems-group">
+                    <path class="flower-stem" d="M250,600 Q250,500 250,300" />
+                    <path class="flower-stem" d="M250,600 Q200,450 150,320" /> 
+                    <path class="flower-stem" d="M250,600 Q300,450 350,320" /> 
+                    <path class="flower-stem" d="M250,550 Q230,400 200,300" /> 
+                    <path class="flower-stem" d="M250,550 Q270,400 300,300" /> 
+                    <path class="flower-stem" stroke-width="4" d="M200,300 Q180,250 160,200" />
+                    <path class="flower-stem" stroke-width="4" d="M300,300 Q320,250 340,200" />
+                    <path class="flower-stem" stroke-width="4" d="M250,300 L250,200" />
+                </g>
+                <g id="leaves-group"></g>
+            </svg>
+        </div>
+    </div>
+
+    <script>
+        // === ДАТА ===
+        const startDate = new Date(2025, 8, 6); 
+        // ===========
+
+        function init() {
+            document.getElementById('start-screen').style.opacity = '0';
+            setTimeout(() => { 
+                document.getElementById('start-screen').style.display = 'none';
+                document.getElementById('scene').style.opacity = '1';
+            }, 800);
+        }
+
+        function plantTree() {
+            const seed = document.getElementById('seed-container');
+            const hint = document.querySelector('.click-hint');
+            
+            hint.style.opacity = '0';
+            seed.classList.add('falling');
+
+            setTimeout(() => {
+                document.getElementById('ground').style.opacity = '1';
+                
+                // Растим стебли
+                const stems = document.querySelectorAll('.flower-stem');
+                stems.forEach(s => s.classList.add('grow'));
+
+                // Создаем букет (SVG элементы)
+                setTimeout(createBloomHeart, 1500);
+
+                // Текст
+                setTimeout(showText, 2500);
+
+                // Листопад
+                setTimeout(startFallingLeaves, 4000);
+
+                setTimeout(() => seed.style.display = 'none', 1000);
+            }, 800);
+        }
+
+        function showText() {
+            const ids = ['txt1', 'txt2', 'timer-ui'];
+            ids.forEach((id, index) => {
+                setTimeout(() => {
+                    document.getElementById(id).style.opacity = '1';
+                    document.getElementById(id).style.transform = 'translateY(0)';
+                }, index * 600);
+            });
+        }
+
+        // SVG Путь сердца
+        const heartPathData = "M0,-10 C-10,-20 -25,-5 -0,15 C25,-5 10,-20 0,-10";
+
+        function createBloomHeart() {
+            const group = document.getElementById('leaves-group');
+            // Координаты внутри SVG (0-500, 0-600)
+            const centerX = 250; 
+            const centerY = 200; 
+            const scale = 14; 
+            const count = 1200; // Плотность
+
+            const colors = ['#e91e63', '#ec407a', '#f06292', '#d81b60', '#c2185b', '#ff80ab'];
+
+            for(let i=0; i<count; i++) {
+                // Создаем элемент SVG <path> вместо <div>
+                // Это гарантирует, что они останутся на месте при масштабировании
+                const leaf = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                
+                let t = Math.random() * Math.PI * 2;
+                let r = Math.sqrt(Math.random()); 
+                
+                // Формула сердца
+                let x = 16 * Math.pow(Math.sin(t), 3);
+                let y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+
+                let svgX = centerX + (x * scale * r);
+                let svgY = centerY + (y * scale * r);
+
+                // Разброс
+                svgX += (Math.random() - 0.5) * 20;
+                svgY += (Math.random() - 0.5) * 20;
+
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const rot = Math.random() * 360;
+                const size = 0.5 + Math.random() * 0.8; // Масштаб самого листика
+
+                leaf.setAttribute("d", heartPathData);
+                leaf.setAttribute("fill", color);
+                leaf.setAttribute("class", "svg-leaf");
+                // Сначала скрыт (scale 0)
+                leaf.setAttribute("transform", `translate(${svgX}, ${svgY}) rotate(${rot}) scale(0)`);
+                
+                group.appendChild(leaf);
+
+                // Анимация через CSS transition, меняем атрибут transform
+                setTimeout(() => {
+                    leaf.setAttribute("transform", `translate(${svgX}, ${svgY}) rotate(${rot}) scale(${size})`);
+                    leaf.style.opacity = "1";
+                }, Math.random() * 2000);
+            }
+        }
+
+        // Листопад (тоже внутри SVG)
+        function startFallingLeaves() {
+            const group = document.getElementById('leaves-group');
+            const centerX = 250; 
+            const centerY = 200;
+            const scale = 14; 
+            const colors = ['#e91e63', '#ec407a', '#f06292'];
+
+            setInterval(() => {
+                let t = Math.random() * Math.PI * 2;
+                let r = Math.sqrt(Math.random());
+                let x = 16 * Math.pow(Math.sin(t), 3);
+                let y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+                
+                let svgX = centerX + (x * scale * r);
+                let svgY = centerY + (y * scale * r); // Старт из кроны
+
+                const leaf = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                leaf.setAttribute("d", heartPathData);
+                leaf.setAttribute("fill", colors[Math.floor(Math.random() * colors.length)]);
+                leaf.setAttribute("transform", `translate(${svgX}, ${svgY}) scale(0.6)`);
+                
+                // Анимация падения через Web Animations API для SVG
+                const animation = leaf.animate([
+                    { transform: `translate(${svgX}px, ${svgY}px) rotate(0deg)` },
+                    { transform: `translate(${svgX}px, 600px) rotate(360deg)` }
+                ], {
+                    duration: 6000 + Math.random() * 4000,
+                    easing: 'linear'
+                });
+
+                group.appendChild(leaf);
+
+                animation.onfinish = () => leaf.remove();
+            }, 300);
+        }
+
+        // Таймер
+        function updateTimer() {
+            const now = new Date();
+            const diff = now - startDate;
+            const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const m = Math.floor((diff / (1000 * 60)) % 60);
+            const s = Math.floor((diff / 1000) % 60);
+            document.getElementById('timer').innerHTML = 
+                `<span>${d}</span> дней <span>${h}</span>ч <span>${m}</span>мин <span>${s}</span>сек`;
+        }
+        setInterval(updateTimer, 1000);
+        updateTimer();
+    </script>
+</body>
+</html>
